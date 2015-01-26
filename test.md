@@ -1,40 +1,36 @@
-# 扣减T豆
-<h4 id="-">描述</h4>
-<p>接口会依次操作图中3个表，默认是在一个数据库事务中操作，也可以用参数no_trans指定不开启事务。
-<img src="http://wiki.baidu.com/download/attachments/40187000/image2014-10-19%2012%3A26%3A43.png?version=1&amp;modificationDate=1413692802000&amp;api=v2" width="550px"></p>
-<h4 id="-">参数说明</h4>
-<code class="doc-code ng-hide" data-mode="undefined">'user_id'               //用户ID
-'props_scores'          //消耗总T豆,
-'props_id'              //道具id/服务ID，PM分配
+# 增加T豆
+<h2 id="1-addscores-t-">1.addScores增加T豆接口</h2>
+<h4 id="-t-">使用场景：给任意一个用户增加T豆。</h4>
+<p>接口会依次操作user_scores、tdou_record个表，默认是在一个数据库事务中操作，也可以用参数no_trans指定不开启事务。</p>
+<h4 id="-">参数说明：</h4>
+
+```php
+'user_id'               //用户ID
+'props_id'              //服务ID
 'order_id'              //订单ID  基础库生成  Tbmall_Open_Order::genPropsOrderId($user_id,$scene_id)
-'props_name'            //道具名称,
-'order_type'            //0-商城购买；1-抽奖；2-吧皮肤
-'num'                   //购买数量  只做记录props_order 用
-'record_scores'         //记录到props_order中的消费T豆，如果没有record_scores=props_scores
+'scores_money'          //增加充值豆
+'scores_other'          //增加活动豆
 'to_ucenter'            //0-不对帐 ;1-对账到user
-'order_status'          //0-表示失败或者废弃订单 1-记录props_order的status成功（1），2-记录到props_order的status待处理（2）
-'reduce_type'           //扣减类型 0 - 按比例扣减  1 - 指定money、other扣减  
-'money_cost'            //扣减充值豆reduce_type =1 时填写
-'other_cost'            //扣减活动豆reduce_type =1 时填写
-'ignore_order'          //0 - 记录props_order(默认)  1 - 不记录props_order
-'ueg_feature'           //调用ueg接口扣返回的特征串，以后调用reduceUserScoresOrder前必须调用ueg接口。
+'ueg_feature'           //调用ueg接口扣返回的特征串，以后调用addScores前必须调用ueg接口。
 'no_trans'              //0 - 开启事务（默认）  1 - 不开启事务，一般由外层开启事务
-'ext'                   //表props_order 的扩展字段
-'record_str_ext'        //表tdou_record 的字符串扩展字段
-'record_int_ext'        //表tdou_record 的整形扩展字段
+'str_ext'               //表tdou_record 的字符串扩展字段
+'int_ext'               //表tdou_record 的整形扩展字段
 'db'                    //数据库操作句柄，如果外部开启数据库连接，将外部的数据库句柄赋值到'db'
-'sign'                  //签名 Tieba_Service::call 调用时使用   MD5($user_id.$props_id.$props_scores.$order_id.$auth_key);  $auth_key 分配 props_id时附带</code><code class="doc-code ng-hide" data-mode="undefined">$arrInput = array(
+'sign'                  //签名 Tieba_Service::call 调用时使用   MD5($user_id.$props_id.$order_id.$auth_key);  $auth_key 分配 props_id时附带
+```
+
+```php
+$arrInput = array(
     'user_id' =&gt; 1496,
-    'props_scores' =&gt; 10000,   //扣减用户T豆数
-    'props_id' =&gt; 2000020,     //业务ID   
-    'props_name' =&gt; 'test',    //业务名称
-    'order_type' =&gt; 0 ,        //业务类型
-    'num' =&gt; 1,                //购买数量 默认1
+    'props_id' =&gt; 2000020,     //业务ID 
+    'scores_money' =&gt; 4000,    //扣减用户T豆数
+    'scores_other' =&gt; 6000,    //扣减用户T豆数 
     'to_ucenter' =&gt; 1,         //是否对账ucenter，外部如调用对账接口，此处填0
     'no_trans' =&gt; 0,           //是否开启事务，外部如已经开启事务，此处填1 
     //'db' =&gt; $db,             //数据库操作句柄，如果外部开启数据库连接，将外部的数据库句柄赋值到'db'
 );
-$ret = Service_Mall_Mall::reduceUserScoresOrder($arrInput);
+$ret = Service_Mall_Mall::addScores($arrInput);
+//$ret = Tieba_Service::call('tbmall', 'addScores', $arrInput, NULL, NULL, 'post', 'php', 'utf-8');
 print_r($ret);
 //返回值：
 Array
@@ -43,187 +39,104 @@ Array
     [errmsg] =&gt; success
     [data] =&gt; Array
         (
-            [record] =&gt; Array       //记录到props_order表的T豆数
+            [user_id] =&gt; 1496
+            [left_scores] =&gt; Array  //加T豆后，用户T豆情况
                 (
-                    [money_cost] =&gt; 6000    //记录到props_order表的充值豆
-                    [fetch_cost] =&gt; 0
-                    [other_cost] =&gt; 4000    //记录到props_order表的活动豆
+                    [scores_total] =&gt; 10400
+                    [scores_money] =&gt; 4000
+                    [scores_other] =&gt; 6400
                 )
-            [reduce] =&gt; Array
+            [add_scores] =&gt; Array   //加T豆信息
                 (
-                    [other_cost] =&gt; 4000    //扣减活动豆
-                    [money_cost] =&gt; 6000    //扣减充值豆
-                    [fetch_cost] =&gt; 0
+                    [add_scores_total] =&gt; 6000
                 )
-            [left_scores_info] =&gt; Array     //用户剩余T豆情况
-                (
-                    [scores_total] =&gt; 4990000
-                    [scores_money] =&gt; 2994000
-                    [scores_other] =&gt; 1996000
-                    [scores_fetch] =&gt; 0
-                )
-            [order_id] =&gt; 20000108418684714481128951413685200
+            [order_id] =&gt; 20000108418684725210276891413774124
         )
     [ie] =&gt; utf-8
-)</code><code class="doc-code ng-hide" data-mode="undefined">$arrInput = array(
-    'user_id' =&gt; 1496,
-    'props_scores' =&gt; 10000,   //扣减用户T豆数
+)
+```
+
+```php
+'add_user_id'           //增加T豆的用户uid
+'del_user_id'           //扣减用户uid
+'order_id'              //订单ID，必须是减T豆操作（reduceUserScoresOrder）时的order_id
+'add_scores'          //加T豆数（正在增加的活动、充值豆，函数内部分配）
+'props_id'          //业务ID
+'to_ucenter'            //0-不对帐 ;1-对账到user
+'ueg_feature'           //调用ueg接口扣返回的特征串，以后调用addUserScoresOrder 前必须调用ueg接口。
+```
+
+```php
+//1.扣减A用户100000T豆，记录4000手续费。
+$arrInput = array(
+    'user_id' =&gt; 1496,         //用户A uid
+    'props_socres' =&gt; 10000,   //扣减用户T豆数
+    'order_id' =&gt; '20000108418684714481128951413685200', //订单ID
     'record_scores' =&gt; 6000,   //需要在订单中记录多少T豆，由此参数传进来
-    'props_id' =&gt; 2000020,     //业务ID   
+    'props_id' =&gt; 2000020,     //业务ID  
     'props_name' =&gt; 'test',    //业务名称
-    'order_type' =&gt; 0 ,        //业务类型
+    'order_type' =&gt; 12 ,       //业务类型
     'num' =&gt; 1,                //购买数量 默认1
-    'to_ucenter' =&gt; 1,         //是否对账ucenter，外部如调用对账接口，此处填0
-    'no_trans' =&gt; 0,           //是否开启事务，外部如已经开启事务，此处填1 
+    'to_ucenter' =&gt; 0,         //是否对账ucenter，外部如调用对账接口，此处填0
+    'no_trans' =&gt; 0,           //是否开启事务，外部如已经开启事务，此处填1
  );
 $ret = Service_Mall_Mall::reduceUserScoresOrder($arrInput);
-print_r($ret);
-//返回值
-Array
-(
-    [errno] =&gt; 0
-    [errmsg] =&gt; success
-    [data] =&gt; Array
-        (
-            [record] =&gt; Array       //记录到props_order表的T豆数
-                (
-                    [money_cost] =&gt; 3600    //记录到props_order表的充值豆
-                    [fetch_cost] =&gt; 0
-                    [other_cost] =&gt; 2400    //记录到props_order表的活动豆
-                )
-            [reduce] =&gt; Array
-                (
-                    [other_cost] =&gt; 4000    //扣减活动豆
-                    [money_cost] =&gt; 6000    //扣减充值豆
-                    [fetch_cost] =&gt; 0
-                )
-            [left_scores_info] =&gt; Array     //用户剩余T豆情况
-                (
-                    [scores_total] =&gt; 4990000
-                    [scores_money] =&gt; 2994000
-                    [scores_other] =&gt; 1996000
-                    [scores_fetch] =&gt; 0
-                )
-            [order_id] =&gt; 20000108418684714481128951413685200
-        )
-    [ie] =&gt; utf-8
-)</code><code class="doc-code ng-hide" data-mode="undefined">$arrInput = array(
-    'user_id' =&gt; 1496,
-    'props_scores' =&gt; 10000,   //扣减用户T豆数
-    'props_id' =&gt; 2000020,     //业务ID   
-    'props_name' =&gt; 'test',    //业务名称
-    'order_type' =&gt; 0 ,        //业务类型
-    'num' =&gt; 1,                //购买数量 默认1
-    'to_ucenter' =&gt; 1,         //是否对账ucenter，外部如调用对账接口，此处填0
-    'no_trans' =&gt; 0,           //是否开启事务，外部如已经开启事务，此处填1 
-    'ignore_order' =&gt; 1        //是否不记录订单 默认0-记录订单   1-不记录订单
+//2. 给用户B增加T豆
+$arrInput = array(
+    'add_user_id' =&gt; 5,           //增加T豆的用户B uid
+    'del_user_id' =&gt; 1496,        //扣减T豆的用户A uid
+    'order_id' =&gt; '20000108418684714481128951413685200',             //订单ID，必须是减T豆操作（reduceUserScoresOrder）时的order_id
+    'add_scores' =&gt; 4000,         //加T豆数（正在增加的活动、充值豆，函数内部分配）
+    'props_id'  =&gt;  2000020      //业务ID
+    'to_ucenter'  =&gt; 0,          //0-不对帐 ;1-对账到user
+    'ueg_feature'  =&gt; '',         //调用ueg接口扣返回的特征串，以后调用addUserScoresOrder 前必须调用ueg接口。
 );
-$ret = Service_Mall_Mall::reduceUserScoresOrder($arrInput);
+$ret = Service_Mall_Mall::addUserScoresOrder($arrInput);
 print_r($ret);
-//返回值
 Array
 (
     [errno] =&gt; 0
     [errmsg] =&gt; success
     [data] =&gt; Array
         (
-            [record] =&gt; Array       //记录到props_order表的T豆数
-                (
-                )
-            [reduce] =&gt; Array
-                (
-                    [other_cost] =&gt; 4000    //扣减活动豆
-                    [money_cost] =&gt; 6000    //扣减充值豆
-                    [fetch_cost] =&gt; 0
-                )
-            [left_scores_info] =&gt; Array     //用户剩余T豆情况
-                (
-                    [scores_total] =&gt; 4990000
-                    [scores_money] =&gt; 2994000
-                    [scores_other] =&gt; 1996000
-                    [scores_fetch] =&gt; 0
-                )
-            [order_id] =&gt; 20000108418684714481128951413685200
+
         )
     [ie] =&gt; utf-8
-)</code><code class="doc-code ng-hide" data-mode="undefined">$arrInput = array(
-    'user_id' =&gt; 1496,
-    'props_scores' =&gt; 10000,   //扣减用户T豆数
-    'reduce_type' =&gt; 1,        //扣减类型 0 - 通用扣减方式（默认）  1 - 指定money、other扣减 
-    'money_cost' =&gt; 4000,      //指定扣减充值豆4000
-    'other_cost' =&gt; 6000,      //指定扣减活动豆6000
-    'props_id' =&gt; 2000020,     //业务ID   
-    'props_name' =&gt; 'test',    //业务名称
-    'order_type' =&gt; 0 ,        //业务类型
-    'num' =&gt; 1,                //购买数量 默认1
-    'to_ucenter' =&gt; 1,         //是否对账ucenter，外部如调用对账接口，此处填0
-    'no_trans' =&gt; 0,           //是否开启事务，外部如已经开启事务，此处填1 
-);
-$ret = Service_Mall_Mall::reduceUserScoresOrder($arrInput);
-print_r($ret);
-//返回值
-Array
-(
-    [errno] =&gt; 0
-    [errmsg] =&gt; success
-    [data] =&gt; Array
-        (
-            [record] =&gt; Array       //记录到props_order表的T豆数
-                (
-                    [money_cost] =&gt; 6000    //记录到props_order表的充值豆
-                    [fetch_cost] =&gt; 0
-                    [other_cost] =&gt; 4000    //记录到props_order表的活动豆
-                )
-            [reduce] =&gt; Array
-                (
-                    [other_cost] =&gt; 4000    //扣减活动豆
-                    [money_cost] =&gt; 6000    //扣减充值豆
-                    [fetch_cost] =&gt; 0
-                )
-            [left_scores_info] =&gt; Array     //用户剩余T豆情况
-                (
-                    [scores_total] =&gt; 4990000
-                    [scores_money] =&gt; 2994000
-                    [scores_other] =&gt; 1996000
-                    [scores_fetch] =&gt; 0
-                )
-            [order_id] =&gt; 20000108418684714481128951413685200
-        )
-    [ie] =&gt; utf-8
-)</code><h4 id="-">按场景介绍使用规则</h4>
-<p><em>1. 扣减abc用户10000T豆，并记录订单</em></p>
-<code class="doc-code ng-hide" data-mode="undefined">'user_id'               //用户ID
-'props_scores'          //消耗总T豆,
-'props_id'              //道具id/服务ID，PM分配
+)
+//3.对账到ucenter
+Service_Mall_Mall::recoverUsercenter(array('user_id'=&gt;$user_id,'type'=&gt;1));
+Service_Mall_Mall::recoverUsercenter(array('user_id'=&gt;$add_user_id,'type'=&gt;1));
+```
+<h4 id="-">按场景介绍使用规则：</h4>
+<p><em>1.给abc用户加10000T豆，其中4000充值豆，6000活动豆</em></p>
+
+```php
+'user_id'               //用户ID
+'props_id'              //服务ID
 'order_id'              //订单ID  基础库生成  Tbmall_Open_Order::genPropsOrderId($user_id,$scene_id)
-'props_name'            //道具名称,
-'order_type'            //0-商城购买；1-抽奖；2-吧皮肤
-'num'                   //购买数量  只做记录props_order 用
-'record_scores'         //记录到props_order中的消费T豆，如果没有record_scores=props_scores
+'scores_money'          //增加充值豆
+'scores_other'          //增加活动豆
 'to_ucenter'            //0-不对帐 ;1-对账到user
-'order_status'          //0-表示失败或者废弃订单 1-记录props_order的status成功（1），2-记录到props_order的status待处理（2）
-'reduce_type'           //扣减类型 0 - 按比例扣减  1 - 指定money、other扣减  
-'money_cost'            //扣减充值豆reduce_type =1 时填写
-'other_cost'            //扣减活动豆reduce_type =1 时填写
-'ignore_order'          //0 - 记录props_order(默认)  1 - 不记录props_order
-'ueg_feature'           //调用ueg接口扣返回的特征串，以后调用reduceUserScoresOrder前必须调用ueg接口。
+'ueg_feature'           //调用ueg接口扣返回的特征串，以后调用addScores前必须调用ueg接口。
 'no_trans'              //0 - 开启事务（默认）  1 - 不开启事务，一般由外层开启事务
-'ext'                   //表props_order 的扩展字段
-'record_str_ext'        //表tdou_record 的字符串扩展字段
-'record_int_ext'        //表tdou_record 的整形扩展字段
+'str_ext'               //表tdou_record 的字符串扩展字段
+'int_ext'               //表tdou_record 的整形扩展字段
 'db'                    //数据库操作句柄，如果外部开启数据库连接，将外部的数据库句柄赋值到'db'
-'sign'                  //签名 Tieba_Service::call 调用时使用   MD5($user_id.$props_id.$props_scores.$order_id.$auth_key);  $auth_key 分配 props_id时附带</code><code class="doc-code ng-hide" data-mode="undefined">$arrInput = array(
+'sign'                  //签名 Tieba_Service::call 调用时使用   MD5($user_id.$props_id.$order_id.$auth_key);  $auth_key 分配 props_id时附带
+```
+
+```php
+$arrInput = array(
     'user_id' =&gt; 1496,
-    'props_scores' =&gt; 10000,   //扣减用户T豆数
-    'props_id' =&gt; 2000020,     //业务ID   
-    'props_name' =&gt; 'test',    //业务名称
-    'order_type' =&gt; 0 ,        //业务类型
-    'num' =&gt; 1,                //购买数量 默认1
+    'props_id' =&gt; 2000020,     //业务ID 
+    'scores_money' =&gt; 4000,    //扣减用户T豆数
+    'scores_other' =&gt; 6000,    //扣减用户T豆数 
     'to_ucenter' =&gt; 1,         //是否对账ucenter，外部如调用对账接口，此处填0
     'no_trans' =&gt; 0,           //是否开启事务，外部如已经开启事务，此处填1 
     //'db' =&gt; $db,             //数据库操作句柄，如果外部开启数据库连接，将外部的数据库句柄赋值到'db'
 );
-$ret = Service_Mall_Mall::reduceUserScoresOrder($arrInput);
+$ret = Service_Mall_Mall::addScores($arrInput);
+//$ret = Tieba_Service::call('tbmall', 'addScores', $arrInput, NULL, NULL, 'post', 'php', 'utf-8');
 print_r($ret);
 //返回值：
 Array
@@ -232,186 +145,106 @@ Array
     [errmsg] =&gt; success
     [data] =&gt; Array
         (
-            [record] =&gt; Array       //记录到props_order表的T豆数
+            [user_id] =&gt; 1496
+            [left_scores] =&gt; Array  //加T豆后，用户T豆情况
                 (
-                    [money_cost] =&gt; 6000    //记录到props_order表的充值豆
-                    [fetch_cost] =&gt; 0
-                    [other_cost] =&gt; 4000    //记录到props_order表的活动豆
+                    [scores_total] =&gt; 10400
+                    [scores_money] =&gt; 4000
+                    [scores_other] =&gt; 6400
                 )
-            [reduce] =&gt; Array
+            [add_scores] =&gt; Array   //加T豆信息
                 (
-                    [other_cost] =&gt; 4000    //扣减活动豆
-                    [money_cost] =&gt; 6000    //扣减充值豆
-                    [fetch_cost] =&gt; 0
+                    [add_scores_total] =&gt; 6000
                 )
-            [left_scores_info] =&gt; Array     //用户剩余T豆情况
-                (
-                    [scores_total] =&gt; 4990000
-                    [scores_money] =&gt; 2994000
-                    [scores_other] =&gt; 1996000
-                    [scores_fetch] =&gt; 0
-                )
-            [order_id] =&gt; 20000108418684714481128951413685200
+            [order_id] =&gt; 20000108418684725210276891413774124
         )
     [ie] =&gt; utf-8
-)</code><code class="doc-code ng-hide" data-mode="undefined">$arrInput = array(
-    'user_id' =&gt; 1496,
-    'props_scores' =&gt; 10000,   //扣减用户T豆数
+)
+```
+
+```php
+'add_user_id'           //增加T豆的用户uid
+'del_user_id'           //扣减用户uid
+'order_id'              //订单ID，必须是减T豆操作（reduceUserScoresOrder）时的order_id
+'add_scores'          //加T豆数（正在增加的活动、充值豆，函数内部分配）
+'props_id'          //业务ID
+'to_ucenter'            //0-不对帐 ;1-对账到user
+'ueg_feature'           //调用ueg接口扣返回的特征串，以后调用addUserScoresOrder 前必须调用ueg接口。
+```
+
+```php
+//1.扣减A用户100000T豆，记录4000手续费。
+$arrInput = array(
+    'user_id' =&gt; 1496,         //用户A uid
+    'props_socres' =&gt; 10000,   //扣减用户T豆数
+    'order_id' =&gt; '20000108418684714481128951413685200', //订单ID
     'record_scores' =&gt; 6000,   //需要在订单中记录多少T豆，由此参数传进来
-    'props_id' =&gt; 2000020,     //业务ID   
+    'props_id' =&gt; 2000020,     //业务ID  
     'props_name' =&gt; 'test',    //业务名称
-    'order_type' =&gt; 0 ,        //业务类型
+    'order_type' =&gt; 12 ,       //业务类型
     'num' =&gt; 1,                //购买数量 默认1
-    'to_ucenter' =&gt; 1,         //是否对账ucenter，外部如调用对账接口，此处填0
-    'no_trans' =&gt; 0,           //是否开启事务，外部如已经开启事务，此处填1 
+    'to_ucenter' =&gt; 0,         //是否对账ucenter，外部如调用对账接口，此处填0
+    'no_trans' =&gt; 0,           //是否开启事务，外部如已经开启事务，此处填1
  );
 $ret = Service_Mall_Mall::reduceUserScoresOrder($arrInput);
-print_r($ret);
-//返回值
-Array
-(
-    [errno] =&gt; 0
-    [errmsg] =&gt; success
-    [data] =&gt; Array
-        (
-            [record] =&gt; Array       //记录到props_order表的T豆数
-                (
-                    [money_cost] =&gt; 3600    //记录到props_order表的充值豆
-                    [fetch_cost] =&gt; 0
-                    [other_cost] =&gt; 2400    //记录到props_order表的活动豆
-                )
-            [reduce] =&gt; Array
-                (
-                    [other_cost] =&gt; 4000    //扣减活动豆
-                    [money_cost] =&gt; 6000    //扣减充值豆
-                    [fetch_cost] =&gt; 0
-                )
-            [left_scores_info] =&gt; Array     //用户剩余T豆情况
-                (
-                    [scores_total] =&gt; 4990000
-                    [scores_money] =&gt; 2994000
-                    [scores_other] =&gt; 1996000
-                    [scores_fetch] =&gt; 0
-                )
-            [order_id] =&gt; 20000108418684714481128951413685200
-        )
-    [ie] =&gt; utf-8
-)</code><code class="doc-code ng-hide" data-mode="undefined">$arrInput = array(
-    'user_id' =&gt; 1496,
-    'props_scores' =&gt; 10000,   //扣减用户T豆数
-    'props_id' =&gt; 2000020,     //业务ID   
-    'props_name' =&gt; 'test',    //业务名称
-    'order_type' =&gt; 0 ,        //业务类型
-    'num' =&gt; 1,                //购买数量 默认1
-    'to_ucenter' =&gt; 1,         //是否对账ucenter，外部如调用对账接口，此处填0
-    'no_trans' =&gt; 0,           //是否开启事务，外部如已经开启事务，此处填1 
-    'ignore_order' =&gt; 1        //是否不记录订单 默认0-记录订单   1-不记录订单
+//2. 给用户B增加T豆
+$arrInput = array(
+    'add_user_id' =&gt; 5,           //增加T豆的用户B uid
+    'del_user_id' =&gt; 1496,        //扣减T豆的用户A uid
+    'order_id' =&gt; '20000108418684714481128951413685200',             //订单ID，必须是减T豆操作（reduceUserScoresOrder）时的order_id
+    'add_scores' =&gt; 4000,         //加T豆数（正在增加的活动、充值豆，函数内部分配）
+    'props_id'  =&gt;  2000020      //业务ID
+    'to_ucenter'  =&gt; 0,          //0-不对帐 ;1-对账到user
+    'ueg_feature'  =&gt; '',         //调用ueg接口扣返回的特征串，以后调用addUserScoresOrder 前必须调用ueg接口。
 );
-$ret = Service_Mall_Mall::reduceUserScoresOrder($arrInput);
+$ret = Service_Mall_Mall::addUserScoresOrder($arrInput);
 print_r($ret);
-//返回值
 Array
 (
     [errno] =&gt; 0
     [errmsg] =&gt; success
     [data] =&gt; Array
         (
-            [record] =&gt; Array       //记录到props_order表的T豆数
-                (
-                )
-            [reduce] =&gt; Array
-                (
-                    [other_cost] =&gt; 4000    //扣减活动豆
-                    [money_cost] =&gt; 6000    //扣减充值豆
-                    [fetch_cost] =&gt; 0
-                )
-            [left_scores_info] =&gt; Array     //用户剩余T豆情况
-                (
-                    [scores_total] =&gt; 4990000
-                    [scores_money] =&gt; 2994000
-                    [scores_other] =&gt; 1996000
-                    [scores_fetch] =&gt; 0
-                )
-            [order_id] =&gt; 20000108418684714481128951413685200
+
         )
     [ie] =&gt; utf-8
-)</code><code class="doc-code ng-hide" data-mode="undefined">$arrInput = array(
-    'user_id' =&gt; 1496,
-    'props_scores' =&gt; 10000,   //扣减用户T豆数
-    'reduce_type' =&gt; 1,        //扣减类型 0 - 通用扣减方式（默认）  1 - 指定money、other扣减 
-    'money_cost' =&gt; 4000,      //指定扣减充值豆4000
-    'other_cost' =&gt; 6000,      //指定扣减活动豆6000
-    'props_id' =&gt; 2000020,     //业务ID   
-    'props_name' =&gt; 'test',    //业务名称
-    'order_type' =&gt; 0 ,        //业务类型
-    'num' =&gt; 1,                //购买数量 默认1
-    'to_ucenter' =&gt; 1,         //是否对账ucenter，外部如调用对账接口，此处填0
-    'no_trans' =&gt; 0,           //是否开启事务，外部如已经开启事务，此处填1 
-);
-$ret = Service_Mall_Mall::reduceUserScoresOrder($arrInput);
-print_r($ret);
-//返回值
-Array
-(
-    [errno] =&gt; 0
-    [errmsg] =&gt; success
-    [data] =&gt; Array
-        (
-            [record] =&gt; Array       //记录到props_order表的T豆数
-                (
-                    [money_cost] =&gt; 6000    //记录到props_order表的充值豆
-                    [fetch_cost] =&gt; 0
-                    [other_cost] =&gt; 4000    //记录到props_order表的活动豆
-                )
-            [reduce] =&gt; Array
-                (
-                    [other_cost] =&gt; 4000    //扣减活动豆
-                    [money_cost] =&gt; 6000    //扣减充值豆
-                    [fetch_cost] =&gt; 0
-                )
-            [left_scores_info] =&gt; Array     //用户剩余T豆情况
-                (
-                    [scores_total] =&gt; 4990000
-                    [scores_money] =&gt; 2994000
-                    [scores_other] =&gt; 1996000
-                    [scores_fetch] =&gt; 0
-                )
-            [order_id] =&gt; 20000108418684714481128951413685200
-        )
-    [ie] =&gt; utf-8
-)</code><p><em>2.扣减abc用户10000T豆，只记录60%T豆的订单</em></p>
-<code class="doc-code ng-hide" data-mode="undefined">'user_id'               //用户ID
-'props_scores'          //消耗总T豆,
-'props_id'              //道具id/服务ID，PM分配
+)
+//3.对账到ucenter
+Service_Mall_Mall::recoverUsercenter(array('user_id'=&gt;$user_id,'type'=&gt;1));
+Service_Mall_Mall::recoverUsercenter(array('user_id'=&gt;$add_user_id,'type'=&gt;1));
+```
+<h2 id="2-adduserscoresorder-t-">2. addUserScoresOrder 两个用户流转T豆专用</h2>
+<h4 id="-">使用场景</h4>
+<p>本函数只供T豆由用户A流转到用户B用。在调用之前必须调用减用户A T豆的函数（reduceUserScoresOrder）</p>
+<h4 id="-">参数说明：</h4>
+
+```php
+'user_id'               //用户ID
+'props_id'              //服务ID
 'order_id'              //订单ID  基础库生成  Tbmall_Open_Order::genPropsOrderId($user_id,$scene_id)
-'props_name'            //道具名称,
-'order_type'            //0-商城购买；1-抽奖；2-吧皮肤
-'num'                   //购买数量  只做记录props_order 用
-'record_scores'         //记录到props_order中的消费T豆，如果没有record_scores=props_scores
+'scores_money'          //增加充值豆
+'scores_other'          //增加活动豆
 'to_ucenter'            //0-不对帐 ;1-对账到user
-'order_status'          //0-表示失败或者废弃订单 1-记录props_order的status成功（1），2-记录到props_order的status待处理（2）
-'reduce_type'           //扣减类型 0 - 按比例扣减  1 - 指定money、other扣减  
-'money_cost'            //扣减充值豆reduce_type =1 时填写
-'other_cost'            //扣减活动豆reduce_type =1 时填写
-'ignore_order'          //0 - 记录props_order(默认)  1 - 不记录props_order
-'ueg_feature'           //调用ueg接口扣返回的特征串，以后调用reduceUserScoresOrder前必须调用ueg接口。
+'ueg_feature'           //调用ueg接口扣返回的特征串，以后调用addScores前必须调用ueg接口。
 'no_trans'              //0 - 开启事务（默认）  1 - 不开启事务，一般由外层开启事务
-'ext'                   //表props_order 的扩展字段
-'record_str_ext'        //表tdou_record 的字符串扩展字段
-'record_int_ext'        //表tdou_record 的整形扩展字段
+'str_ext'               //表tdou_record 的字符串扩展字段
+'int_ext'               //表tdou_record 的整形扩展字段
 'db'                    //数据库操作句柄，如果外部开启数据库连接，将外部的数据库句柄赋值到'db'
-'sign'                  //签名 Tieba_Service::call 调用时使用   MD5($user_id.$props_id.$props_scores.$order_id.$auth_key);  $auth_key 分配 props_id时附带</code><code class="doc-code ng-hide" data-mode="undefined">$arrInput = array(
+'sign'                  //签名 Tieba_Service::call 调用时使用   MD5($user_id.$props_id.$order_id.$auth_key);  $auth_key 分配 props_id时附带
+```
+
+```php
+$arrInput = array(
     'user_id' =&gt; 1496,
-    'props_scores' =&gt; 10000,   //扣减用户T豆数
-    'props_id' =&gt; 2000020,     //业务ID   
-    'props_name' =&gt; 'test',    //业务名称
-    'order_type' =&gt; 0 ,        //业务类型
-    'num' =&gt; 1,                //购买数量 默认1
+    'props_id' =&gt; 2000020,     //业务ID 
+    'scores_money' =&gt; 4000,    //扣减用户T豆数
+    'scores_other' =&gt; 6000,    //扣减用户T豆数 
     'to_ucenter' =&gt; 1,         //是否对账ucenter，外部如调用对账接口，此处填0
     'no_trans' =&gt; 0,           //是否开启事务，外部如已经开启事务，此处填1 
     //'db' =&gt; $db,             //数据库操作句柄，如果外部开启数据库连接，将外部的数据库句柄赋值到'db'
 );
-$ret = Service_Mall_Mall::reduceUserScoresOrder($arrInput);
+$ret = Service_Mall_Mall::addScores($arrInput);
+//$ret = Tieba_Service::call('tbmall', 'addScores', $arrInput, NULL, NULL, 'post', 'php', 'utf-8');
 print_r($ret);
 //返回值：
 Array
@@ -420,186 +253,104 @@ Array
     [errmsg] =&gt; success
     [data] =&gt; Array
         (
-            [record] =&gt; Array       //记录到props_order表的T豆数
+            [user_id] =&gt; 1496
+            [left_scores] =&gt; Array  //加T豆后，用户T豆情况
                 (
-                    [money_cost] =&gt; 6000    //记录到props_order表的充值豆
-                    [fetch_cost] =&gt; 0
-                    [other_cost] =&gt; 4000    //记录到props_order表的活动豆
+                    [scores_total] =&gt; 10400
+                    [scores_money] =&gt; 4000
+                    [scores_other] =&gt; 6400
                 )
-            [reduce] =&gt; Array
+            [add_scores] =&gt; Array   //加T豆信息
                 (
-                    [other_cost] =&gt; 4000    //扣减活动豆
-                    [money_cost] =&gt; 6000    //扣减充值豆
-                    [fetch_cost] =&gt; 0
+                    [add_scores_total] =&gt; 6000
                 )
-            [left_scores_info] =&gt; Array     //用户剩余T豆情况
-                (
-                    [scores_total] =&gt; 4990000
-                    [scores_money] =&gt; 2994000
-                    [scores_other] =&gt; 1996000
-                    [scores_fetch] =&gt; 0
-                )
-            [order_id] =&gt; 20000108418684714481128951413685200
+            [order_id] =&gt; 20000108418684725210276891413774124
         )
     [ie] =&gt; utf-8
-)</code><code class="doc-code ng-hide" data-mode="undefined">$arrInput = array(
-    'user_id' =&gt; 1496,
-    'props_scores' =&gt; 10000,   //扣减用户T豆数
+)
+```
+
+```php
+'add_user_id'           //增加T豆的用户uid
+'del_user_id'           //扣减用户uid
+'order_id'              //订单ID，必须是减T豆操作（reduceUserScoresOrder）时的order_id
+'add_scores'          //加T豆数（正在增加的活动、充值豆，函数内部分配）
+'props_id'          //业务ID
+'to_ucenter'            //0-不对帐 ;1-对账到user
+'ueg_feature'           //调用ueg接口扣返回的特征串，以后调用addUserScoresOrder 前必须调用ueg接口。
+```
+
+```php
+//1.扣减A用户100000T豆，记录4000手续费。
+$arrInput = array(
+    'user_id' =&gt; 1496,         //用户A uid
+    'props_socres' =&gt; 10000,   //扣减用户T豆数
+    'order_id' =&gt; '20000108418684714481128951413685200', //订单ID
     'record_scores' =&gt; 6000,   //需要在订单中记录多少T豆，由此参数传进来
-    'props_id' =&gt; 2000020,     //业务ID   
+    'props_id' =&gt; 2000020,     //业务ID  
     'props_name' =&gt; 'test',    //业务名称
-    'order_type' =&gt; 0 ,        //业务类型
+    'order_type' =&gt; 12 ,       //业务类型
     'num' =&gt; 1,                //购买数量 默认1
-    'to_ucenter' =&gt; 1,         //是否对账ucenter，外部如调用对账接口，此处填0
-    'no_trans' =&gt; 0,           //是否开启事务，外部如已经开启事务，此处填1 
+    'to_ucenter' =&gt; 0,         //是否对账ucenter，外部如调用对账接口，此处填0
+    'no_trans' =&gt; 0,           //是否开启事务，外部如已经开启事务，此处填1
  );
 $ret = Service_Mall_Mall::reduceUserScoresOrder($arrInput);
-print_r($ret);
-//返回值
-Array
-(
-    [errno] =&gt; 0
-    [errmsg] =&gt; success
-    [data] =&gt; Array
-        (
-            [record] =&gt; Array       //记录到props_order表的T豆数
-                (
-                    [money_cost] =&gt; 3600    //记录到props_order表的充值豆
-                    [fetch_cost] =&gt; 0
-                    [other_cost] =&gt; 2400    //记录到props_order表的活动豆
-                )
-            [reduce] =&gt; Array
-                (
-                    [other_cost] =&gt; 4000    //扣减活动豆
-                    [money_cost] =&gt; 6000    //扣减充值豆
-                    [fetch_cost] =&gt; 0
-                )
-            [left_scores_info] =&gt; Array     //用户剩余T豆情况
-                (
-                    [scores_total] =&gt; 4990000
-                    [scores_money] =&gt; 2994000
-                    [scores_other] =&gt; 1996000
-                    [scores_fetch] =&gt; 0
-                )
-            [order_id] =&gt; 20000108418684714481128951413685200
-        )
-    [ie] =&gt; utf-8
-)</code><code class="doc-code ng-hide" data-mode="undefined">$arrInput = array(
-    'user_id' =&gt; 1496,
-    'props_scores' =&gt; 10000,   //扣减用户T豆数
-    'props_id' =&gt; 2000020,     //业务ID   
-    'props_name' =&gt; 'test',    //业务名称
-    'order_type' =&gt; 0 ,        //业务类型
-    'num' =&gt; 1,                //购买数量 默认1
-    'to_ucenter' =&gt; 1,         //是否对账ucenter，外部如调用对账接口，此处填0
-    'no_trans' =&gt; 0,           //是否开启事务，外部如已经开启事务，此处填1 
-    'ignore_order' =&gt; 1        //是否不记录订单 默认0-记录订单   1-不记录订单
+//2. 给用户B增加T豆
+$arrInput = array(
+    'add_user_id' =&gt; 5,           //增加T豆的用户B uid
+    'del_user_id' =&gt; 1496,        //扣减T豆的用户A uid
+    'order_id' =&gt; '20000108418684714481128951413685200',             //订单ID，必须是减T豆操作（reduceUserScoresOrder）时的order_id
+    'add_scores' =&gt; 4000,         //加T豆数（正在增加的活动、充值豆，函数内部分配）
+    'props_id'  =&gt;  2000020      //业务ID
+    'to_ucenter'  =&gt; 0,          //0-不对帐 ;1-对账到user
+    'ueg_feature'  =&gt; '',         //调用ueg接口扣返回的特征串，以后调用addUserScoresOrder 前必须调用ueg接口。
 );
-$ret = Service_Mall_Mall::reduceUserScoresOrder($arrInput);
+$ret = Service_Mall_Mall::addUserScoresOrder($arrInput);
 print_r($ret);
-//返回值
 Array
 (
     [errno] =&gt; 0
     [errmsg] =&gt; success
     [data] =&gt; Array
         (
-            [record] =&gt; Array       //记录到props_order表的T豆数
-                (
-                )
-            [reduce] =&gt; Array
-                (
-                    [other_cost] =&gt; 4000    //扣减活动豆
-                    [money_cost] =&gt; 6000    //扣减充值豆
-                    [fetch_cost] =&gt; 0
-                )
-            [left_scores_info] =&gt; Array     //用户剩余T豆情况
-                (
-                    [scores_total] =&gt; 4990000
-                    [scores_money] =&gt; 2994000
-                    [scores_other] =&gt; 1996000
-                    [scores_fetch] =&gt; 0
-                )
-            [order_id] =&gt; 20000108418684714481128951413685200
+
         )
     [ie] =&gt; utf-8
-)</code><code class="doc-code ng-hide" data-mode="undefined">$arrInput = array(
-    'user_id' =&gt; 1496,
-    'props_scores' =&gt; 10000,   //扣减用户T豆数
-    'reduce_type' =&gt; 1,        //扣减类型 0 - 通用扣减方式（默认）  1 - 指定money、other扣减 
-    'money_cost' =&gt; 4000,      //指定扣减充值豆4000
-    'other_cost' =&gt; 6000,      //指定扣减活动豆6000
-    'props_id' =&gt; 2000020,     //业务ID   
-    'props_name' =&gt; 'test',    //业务名称
-    'order_type' =&gt; 0 ,        //业务类型
-    'num' =&gt; 1,                //购买数量 默认1
-    'to_ucenter' =&gt; 1,         //是否对账ucenter，外部如调用对账接口，此处填0
-    'no_trans' =&gt; 0,           //是否开启事务，外部如已经开启事务，此处填1 
-);
-$ret = Service_Mall_Mall::reduceUserScoresOrder($arrInput);
-print_r($ret);
-//返回值
-Array
-(
-    [errno] =&gt; 0
-    [errmsg] =&gt; success
-    [data] =&gt; Array
-        (
-            [record] =&gt; Array       //记录到props_order表的T豆数
-                (
-                    [money_cost] =&gt; 6000    //记录到props_order表的充值豆
-                    [fetch_cost] =&gt; 0
-                    [other_cost] =&gt; 4000    //记录到props_order表的活动豆
-                )
-            [reduce] =&gt; Array
-                (
-                    [other_cost] =&gt; 4000    //扣减活动豆
-                    [money_cost] =&gt; 6000    //扣减充值豆
-                    [fetch_cost] =&gt; 0
-                )
-            [left_scores_info] =&gt; Array     //用户剩余T豆情况
-                (
-                    [scores_total] =&gt; 4990000
-                    [scores_money] =&gt; 2994000
-                    [scores_other] =&gt; 1996000
-                    [scores_fetch] =&gt; 0
-                )
-            [order_id] =&gt; 20000108418684714481128951413685200
-        )
-    [ie] =&gt; utf-8
-)</code><p><em>3.扣减abc用户10000T豆，不记录订单</em></p>
-<code class="doc-code ng-hide" data-mode="undefined">'user_id'               //用户ID
-'props_scores'          //消耗总T豆,
-'props_id'              //道具id/服务ID，PM分配
+)
+//3.对账到ucenter
+Service_Mall_Mall::recoverUsercenter(array('user_id'=&gt;$user_id,'type'=&gt;1));
+Service_Mall_Mall::recoverUsercenter(array('user_id'=&gt;$add_user_id,'type'=&gt;1));
+```
+<h4 id="-">按场景介绍使用规则：</h4>
+<p><em>1.给用户A扣减10000T豆，其中6000是手续费，其中4000给用户B。</em></p>
+
+```php
+'user_id'               //用户ID
+'props_id'              //服务ID
 'order_id'              //订单ID  基础库生成  Tbmall_Open_Order::genPropsOrderId($user_id,$scene_id)
-'props_name'            //道具名称,
-'order_type'            //0-商城购买；1-抽奖；2-吧皮肤
-'num'                   //购买数量  只做记录props_order 用
-'record_scores'         //记录到props_order中的消费T豆，如果没有record_scores=props_scores
+'scores_money'          //增加充值豆
+'scores_other'          //增加活动豆
 'to_ucenter'            //0-不对帐 ;1-对账到user
-'order_status'          //0-表示失败或者废弃订单 1-记录props_order的status成功（1），2-记录到props_order的status待处理（2）
-'reduce_type'           //扣减类型 0 - 按比例扣减  1 - 指定money、other扣减  
-'money_cost'            //扣减充值豆reduce_type =1 时填写
-'other_cost'            //扣减活动豆reduce_type =1 时填写
-'ignore_order'          //0 - 记录props_order(默认)  1 - 不记录props_order
-'ueg_feature'           //调用ueg接口扣返回的特征串，以后调用reduceUserScoresOrder前必须调用ueg接口。
+'ueg_feature'           //调用ueg接口扣返回的特征串，以后调用addScores前必须调用ueg接口。
 'no_trans'              //0 - 开启事务（默认）  1 - 不开启事务，一般由外层开启事务
-'ext'                   //表props_order 的扩展字段
-'record_str_ext'        //表tdou_record 的字符串扩展字段
-'record_int_ext'        //表tdou_record 的整形扩展字段
+'str_ext'               //表tdou_record 的字符串扩展字段
+'int_ext'               //表tdou_record 的整形扩展字段
 'db'                    //数据库操作句柄，如果外部开启数据库连接，将外部的数据库句柄赋值到'db'
-'sign'                  //签名 Tieba_Service::call 调用时使用   MD5($user_id.$props_id.$props_scores.$order_id.$auth_key);  $auth_key 分配 props_id时附带</code><code class="doc-code ng-hide" data-mode="undefined">$arrInput = array(
+'sign'                  //签名 Tieba_Service::call 调用时使用   MD5($user_id.$props_id.$order_id.$auth_key);  $auth_key 分配 props_id时附带
+```
+
+```php
+$arrInput = array(
     'user_id' =&gt; 1496,
-    'props_scores' =&gt; 10000,   //扣减用户T豆数
-    'props_id' =&gt; 2000020,     //业务ID   
-    'props_name' =&gt; 'test',    //业务名称
-    'order_type' =&gt; 0 ,        //业务类型
-    'num' =&gt; 1,                //购买数量 默认1
+    'props_id' =&gt; 2000020,     //业务ID 
+    'scores_money' =&gt; 4000,    //扣减用户T豆数
+    'scores_other' =&gt; 6000,    //扣减用户T豆数 
     'to_ucenter' =&gt; 1,         //是否对账ucenter，外部如调用对账接口，此处填0
     'no_trans' =&gt; 0,           //是否开启事务，外部如已经开启事务，此处填1 
     //'db' =&gt; $db,             //数据库操作句柄，如果外部开启数据库连接，将外部的数据库句柄赋值到'db'
 );
-$ret = Service_Mall_Mall::reduceUserScoresOrder($arrInput);
+$ret = Service_Mall_Mall::addScores($arrInput);
+//$ret = Tieba_Service::call('tbmall', 'addScores', $arrInput, NULL, NULL, 'post', 'php', 'utf-8');
 print_r($ret);
 //返回值：
 Array
@@ -608,345 +359,78 @@ Array
     [errmsg] =&gt; success
     [data] =&gt; Array
         (
-            [record] =&gt; Array       //记录到props_order表的T豆数
+            [user_id] =&gt; 1496
+            [left_scores] =&gt; Array  //加T豆后，用户T豆情况
                 (
-                    [money_cost] =&gt; 6000    //记录到props_order表的充值豆
-                    [fetch_cost] =&gt; 0
-                    [other_cost] =&gt; 4000    //记录到props_order表的活动豆
+                    [scores_total] =&gt; 10400
+                    [scores_money] =&gt; 4000
+                    [scores_other] =&gt; 6400
                 )
-            [reduce] =&gt; Array
+            [add_scores] =&gt; Array   //加T豆信息
                 (
-                    [other_cost] =&gt; 4000    //扣减活动豆
-                    [money_cost] =&gt; 6000    //扣减充值豆
-                    [fetch_cost] =&gt; 0
+                    [add_scores_total] =&gt; 6000
                 )
-            [left_scores_info] =&gt; Array     //用户剩余T豆情况
-                (
-                    [scores_total] =&gt; 4990000
-                    [scores_money] =&gt; 2994000
-                    [scores_other] =&gt; 1996000
-                    [scores_fetch] =&gt; 0
-                )
-            [order_id] =&gt; 20000108418684714481128951413685200
+            [order_id] =&gt; 20000108418684725210276891413774124
         )
     [ie] =&gt; utf-8
-)</code><code class="doc-code ng-hide" data-mode="undefined">$arrInput = array(
-    'user_id' =&gt; 1496,
-    'props_scores' =&gt; 10000,   //扣减用户T豆数
-    'record_scores' =&gt; 6000,   //需要在订单中记录多少T豆，由此参数传进来
-    'props_id' =&gt; 2000020,     //业务ID   
-    'props_name' =&gt; 'test',    //业务名称
-    'order_type' =&gt; 0 ,        //业务类型
-    'num' =&gt; 1,                //购买数量 默认1
-    'to_ucenter' =&gt; 1,         //是否对账ucenter，外部如调用对账接口，此处填0
-    'no_trans' =&gt; 0,           //是否开启事务，外部如已经开启事务，此处填1 
- );
-$ret = Service_Mall_Mall::reduceUserScoresOrder($arrInput);
-print_r($ret);
-//返回值
-Array
-(
-    [errno] =&gt; 0
-    [errmsg] =&gt; success
-    [data] =&gt; Array
-        (
-            [record] =&gt; Array       //记录到props_order表的T豆数
-                (
-                    [money_cost] =&gt; 3600    //记录到props_order表的充值豆
-                    [fetch_cost] =&gt; 0
-                    [other_cost] =&gt; 2400    //记录到props_order表的活动豆
-                )
-            [reduce] =&gt; Array
-                (
-                    [other_cost] =&gt; 4000    //扣减活动豆
-                    [money_cost] =&gt; 6000    //扣减充值豆
-                    [fetch_cost] =&gt; 0
-                )
-            [left_scores_info] =&gt; Array     //用户剩余T豆情况
-                (
-                    [scores_total] =&gt; 4990000
-                    [scores_money] =&gt; 2994000
-                    [scores_other] =&gt; 1996000
-                    [scores_fetch] =&gt; 0
-                )
-            [order_id] =&gt; 20000108418684714481128951413685200
-        )
-    [ie] =&gt; utf-8
-)</code><code class="doc-code ng-hide" data-mode="undefined">$arrInput = array(
-    'user_id' =&gt; 1496,
-    'props_scores' =&gt; 10000,   //扣减用户T豆数
-    'props_id' =&gt; 2000020,     //业务ID   
-    'props_name' =&gt; 'test',    //业务名称
-    'order_type' =&gt; 0 ,        //业务类型
-    'num' =&gt; 1,                //购买数量 默认1
-    'to_ucenter' =&gt; 1,         //是否对账ucenter，外部如调用对账接口，此处填0
-    'no_trans' =&gt; 0,           //是否开启事务，外部如已经开启事务，此处填1 
-    'ignore_order' =&gt; 1        //是否不记录订单 默认0-记录订单   1-不记录订单
-);
-$ret = Service_Mall_Mall::reduceUserScoresOrder($arrInput);
-print_r($ret);
-//返回值
-Array
-(
-    [errno] =&gt; 0
-    [errmsg] =&gt; success
-    [data] =&gt; Array
-        (
-            [record] =&gt; Array       //记录到props_order表的T豆数
-                (
-                )
-            [reduce] =&gt; Array
-                (
-                    [other_cost] =&gt; 4000    //扣减活动豆
-                    [money_cost] =&gt; 6000    //扣减充值豆
-                    [fetch_cost] =&gt; 0
-                )
-            [left_scores_info] =&gt; Array     //用户剩余T豆情况
-                (
-                    [scores_total] =&gt; 4990000
-                    [scores_money] =&gt; 2994000
-                    [scores_other] =&gt; 1996000
-                    [scores_fetch] =&gt; 0
-                )
-            [order_id] =&gt; 20000108418684714481128951413685200
-        )
-    [ie] =&gt; utf-8
-)</code><code class="doc-code ng-hide" data-mode="undefined">$arrInput = array(
-    'user_id' =&gt; 1496,
-    'props_scores' =&gt; 10000,   //扣减用户T豆数
-    'reduce_type' =&gt; 1,        //扣减类型 0 - 通用扣减方式（默认）  1 - 指定money、other扣减 
-    'money_cost' =&gt; 4000,      //指定扣减充值豆4000
-    'other_cost' =&gt; 6000,      //指定扣减活动豆6000
-    'props_id' =&gt; 2000020,     //业务ID   
-    'props_name' =&gt; 'test',    //业务名称
-    'order_type' =&gt; 0 ,        //业务类型
-    'num' =&gt; 1,                //购买数量 默认1
-    'to_ucenter' =&gt; 1,         //是否对账ucenter，外部如调用对账接口，此处填0
-    'no_trans' =&gt; 0,           //是否开启事务，外部如已经开启事务，此处填1 
-);
-$ret = Service_Mall_Mall::reduceUserScoresOrder($arrInput);
-print_r($ret);
-//返回值
-Array
-(
-    [errno] =&gt; 0
-    [errmsg] =&gt; success
-    [data] =&gt; Array
-        (
-            [record] =&gt; Array       //记录到props_order表的T豆数
-                (
-                    [money_cost] =&gt; 6000    //记录到props_order表的充值豆
-                    [fetch_cost] =&gt; 0
-                    [other_cost] =&gt; 4000    //记录到props_order表的活动豆
-                )
-            [reduce] =&gt; Array
-                (
-                    [other_cost] =&gt; 4000    //扣减活动豆
-                    [money_cost] =&gt; 6000    //扣减充值豆
-                    [fetch_cost] =&gt; 0
-                )
-            [left_scores_info] =&gt; Array     //用户剩余T豆情况
-                (
-                    [scores_total] =&gt; 4990000
-                    [scores_money] =&gt; 2994000
-                    [scores_other] =&gt; 1996000
-                    [scores_fetch] =&gt; 0
-                )
-            [order_id] =&gt; 20000108418684714481128951413685200
-        )
-    [ie] =&gt; utf-8
-)</code><p><em>4.扣减abc用户10000T豆，指定扣减money、other豆，记录订单</em></p>
-<code class="doc-code ng-hide" data-mode="undefined">'user_id'               //用户ID
-'props_scores'          //消耗总T豆,
-'props_id'              //道具id/服务ID，PM分配
-'order_id'              //订单ID  基础库生成  Tbmall_Open_Order::genPropsOrderId($user_id,$scene_id)
-'props_name'            //道具名称,
-'order_type'            //0-商城购买；1-抽奖；2-吧皮肤
-'num'                   //购买数量  只做记录props_order 用
-'record_scores'         //记录到props_order中的消费T豆，如果没有record_scores=props_scores
+)
+```
+
+```php
+'add_user_id'           //增加T豆的用户uid
+'del_user_id'           //扣减用户uid
+'order_id'              //订单ID，必须是减T豆操作（reduceUserScoresOrder）时的order_id
+'add_scores'          //加T豆数（正在增加的活动、充值豆，函数内部分配）
+'props_id'          //业务ID
 'to_ucenter'            //0-不对帐 ;1-对账到user
-'order_status'          //0-表示失败或者废弃订单 1-记录props_order的status成功（1），2-记录到props_order的status待处理（2）
-'reduce_type'           //扣减类型 0 - 按比例扣减  1 - 指定money、other扣减  
-'money_cost'            //扣减充值豆reduce_type =1 时填写
-'other_cost'            //扣减活动豆reduce_type =1 时填写
-'ignore_order'          //0 - 记录props_order(默认)  1 - 不记录props_order
-'ueg_feature'           //调用ueg接口扣返回的特征串，以后调用reduceUserScoresOrder前必须调用ueg接口。
-'no_trans'              //0 - 开启事务（默认）  1 - 不开启事务，一般由外层开启事务
-'ext'                   //表props_order 的扩展字段
-'record_str_ext'        //表tdou_record 的字符串扩展字段
-'record_int_ext'        //表tdou_record 的整形扩展字段
-'db'                    //数据库操作句柄，如果外部开启数据库连接，将外部的数据库句柄赋值到'db'
-'sign'                  //签名 Tieba_Service::call 调用时使用   MD5($user_id.$props_id.$props_scores.$order_id.$auth_key);  $auth_key 分配 props_id时附带</code><code class="doc-code ng-hide" data-mode="undefined">$arrInput = array(
-    'user_id' =&gt; 1496,
-    'props_scores' =&gt; 10000,   //扣减用户T豆数
-    'props_id' =&gt; 2000020,     //业务ID   
-    'props_name' =&gt; 'test',    //业务名称
-    'order_type' =&gt; 0 ,        //业务类型
-    'num' =&gt; 1,                //购买数量 默认1
-    'to_ucenter' =&gt; 1,         //是否对账ucenter，外部如调用对账接口，此处填0
-    'no_trans' =&gt; 0,           //是否开启事务，外部如已经开启事务，此处填1 
-    //'db' =&gt; $db,             //数据库操作句柄，如果外部开启数据库连接，将外部的数据库句柄赋值到'db'
-);
-$ret = Service_Mall_Mall::reduceUserScoresOrder($arrInput);
-print_r($ret);
-//返回值：
-Array
-(
-    [errno] =&gt; 0
-    [errmsg] =&gt; success
-    [data] =&gt; Array
-        (
-            [record] =&gt; Array       //记录到props_order表的T豆数
-                (
-                    [money_cost] =&gt; 6000    //记录到props_order表的充值豆
-                    [fetch_cost] =&gt; 0
-                    [other_cost] =&gt; 4000    //记录到props_order表的活动豆
-                )
-            [reduce] =&gt; Array
-                (
-                    [other_cost] =&gt; 4000    //扣减活动豆
-                    [money_cost] =&gt; 6000    //扣减充值豆
-                    [fetch_cost] =&gt; 0
-                )
-            [left_scores_info] =&gt; Array     //用户剩余T豆情况
-                (
-                    [scores_total] =&gt; 4990000
-                    [scores_money] =&gt; 2994000
-                    [scores_other] =&gt; 1996000
-                    [scores_fetch] =&gt; 0
-                )
-            [order_id] =&gt; 20000108418684714481128951413685200
-        )
-    [ie] =&gt; utf-8
-)</code><code class="doc-code ng-hide" data-mode="undefined">$arrInput = array(
-    'user_id' =&gt; 1496,
-    'props_scores' =&gt; 10000,   //扣减用户T豆数
+'ueg_feature'           //调用ueg接口扣返回的特征串，以后调用addUserScoresOrder 前必须调用ueg接口。
+```
+
+```php
+//1.扣减A用户100000T豆，记录4000手续费。
+$arrInput = array(
+    'user_id' =&gt; 1496,         //用户A uid
+    'props_socres' =&gt; 10000,   //扣减用户T豆数
+    'order_id' =&gt; '20000108418684714481128951413685200', //订单ID
     'record_scores' =&gt; 6000,   //需要在订单中记录多少T豆，由此参数传进来
-    'props_id' =&gt; 2000020,     //业务ID   
+    'props_id' =&gt; 2000020,     //业务ID  
     'props_name' =&gt; 'test',    //业务名称
-    'order_type' =&gt; 0 ,        //业务类型
+    'order_type' =&gt; 12 ,       //业务类型
     'num' =&gt; 1,                //购买数量 默认1
-    'to_ucenter' =&gt; 1,         //是否对账ucenter，外部如调用对账接口，此处填0
-    'no_trans' =&gt; 0,           //是否开启事务，外部如已经开启事务，此处填1 
+    'to_ucenter' =&gt; 0,         //是否对账ucenter，外部如调用对账接口，此处填0
+    'no_trans' =&gt; 0,           //是否开启事务，外部如已经开启事务，此处填1
  );
 $ret = Service_Mall_Mall::reduceUserScoresOrder($arrInput);
-print_r($ret);
-//返回值
-Array
-(
-    [errno] =&gt; 0
-    [errmsg] =&gt; success
-    [data] =&gt; Array
-        (
-            [record] =&gt; Array       //记录到props_order表的T豆数
-                (
-                    [money_cost] =&gt; 3600    //记录到props_order表的充值豆
-                    [fetch_cost] =&gt; 0
-                    [other_cost] =&gt; 2400    //记录到props_order表的活动豆
-                )
-            [reduce] =&gt; Array
-                (
-                    [other_cost] =&gt; 4000    //扣减活动豆
-                    [money_cost] =&gt; 6000    //扣减充值豆
-                    [fetch_cost] =&gt; 0
-                )
-            [left_scores_info] =&gt; Array     //用户剩余T豆情况
-                (
-                    [scores_total] =&gt; 4990000
-                    [scores_money] =&gt; 2994000
-                    [scores_other] =&gt; 1996000
-                    [scores_fetch] =&gt; 0
-                )
-            [order_id] =&gt; 20000108418684714481128951413685200
-        )
-    [ie] =&gt; utf-8
-)</code><code class="doc-code ng-hide" data-mode="undefined">$arrInput = array(
-    'user_id' =&gt; 1496,
-    'props_scores' =&gt; 10000,   //扣减用户T豆数
-    'props_id' =&gt; 2000020,     //业务ID   
-    'props_name' =&gt; 'test',    //业务名称
-    'order_type' =&gt; 0 ,        //业务类型
-    'num' =&gt; 1,                //购买数量 默认1
-    'to_ucenter' =&gt; 1,         //是否对账ucenter，外部如调用对账接口，此处填0
-    'no_trans' =&gt; 0,           //是否开启事务，外部如已经开启事务，此处填1 
-    'ignore_order' =&gt; 1        //是否不记录订单 默认0-记录订单   1-不记录订单
+//2. 给用户B增加T豆
+$arrInput = array(
+    'add_user_id' =&gt; 5,           //增加T豆的用户B uid
+    'del_user_id' =&gt; 1496,        //扣减T豆的用户A uid
+    'order_id' =&gt; '20000108418684714481128951413685200',             //订单ID，必须是减T豆操作（reduceUserScoresOrder）时的order_id
+    'add_scores' =&gt; 4000,         //加T豆数（正在增加的活动、充值豆，函数内部分配）
+    'props_id'  =&gt;  2000020      //业务ID
+    'to_ucenter'  =&gt; 0,          //0-不对帐 ;1-对账到user
+    'ueg_feature'  =&gt; '',         //调用ueg接口扣返回的特征串，以后调用addUserScoresOrder 前必须调用ueg接口。
 );
-$ret = Service_Mall_Mall::reduceUserScoresOrder($arrInput);
+$ret = Service_Mall_Mall::addUserScoresOrder($arrInput);
 print_r($ret);
-//返回值
 Array
 (
     [errno] =&gt; 0
     [errmsg] =&gt; success
     [data] =&gt; Array
         (
-            [record] =&gt; Array       //记录到props_order表的T豆数
-                (
-                )
-            [reduce] =&gt; Array
-                (
-                    [other_cost] =&gt; 4000    //扣减活动豆
-                    [money_cost] =&gt; 6000    //扣减充值豆
-                    [fetch_cost] =&gt; 0
-                )
-            [left_scores_info] =&gt; Array     //用户剩余T豆情况
-                (
-                    [scores_total] =&gt; 4990000
-                    [scores_money] =&gt; 2994000
-                    [scores_other] =&gt; 1996000
-                    [scores_fetch] =&gt; 0
-                )
-            [order_id] =&gt; 20000108418684714481128951413685200
+
         )
     [ie] =&gt; utf-8
-)</code><code class="doc-code ng-hide" data-mode="undefined">$arrInput = array(
-    'user_id' =&gt; 1496,
-    'props_scores' =&gt; 10000,   //扣减用户T豆数
-    'reduce_type' =&gt; 1,        //扣减类型 0 - 通用扣减方式（默认）  1 - 指定money、other扣减 
-    'money_cost' =&gt; 4000,      //指定扣减充值豆4000
-    'other_cost' =&gt; 6000,      //指定扣减活动豆6000
-    'props_id' =&gt; 2000020,     //业务ID   
-    'props_name' =&gt; 'test',    //业务名称
-    'order_type' =&gt; 0 ,        //业务类型
-    'num' =&gt; 1,                //购买数量 默认1
-    'to_ucenter' =&gt; 1,         //是否对账ucenter，外部如调用对账接口，此处填0
-    'no_trans' =&gt; 0,           //是否开启事务，外部如已经开启事务，此处填1 
-);
-$ret = Service_Mall_Mall::reduceUserScoresOrder($arrInput);
-print_r($ret);
-//返回值
-Array
-(
-    [errno] =&gt; 0
-    [errmsg] =&gt; success
-    [data] =&gt; Array
-        (
-            [record] =&gt; Array       //记录到props_order表的T豆数
-                (
-                    [money_cost] =&gt; 6000    //记录到props_order表的充值豆
-                    [fetch_cost] =&gt; 0
-                    [other_cost] =&gt; 4000    //记录到props_order表的活动豆
-                )
-            [reduce] =&gt; Array
-                (
-                    [other_cost] =&gt; 4000    //扣减活动豆
-                    [money_cost] =&gt; 6000    //扣减充值豆
-                    [fetch_cost] =&gt; 0
-                )
-            [left_scores_info] =&gt; Array     //用户剩余T豆情况
-                (
-                    [scores_total] =&gt; 4990000
-                    [scores_money] =&gt; 2994000
-                    [scores_other] =&gt; 1996000
-                    [scores_fetch] =&gt; 0
-                )
-            [order_id] =&gt; 20000108418684714481128951413685200
-        )
-    [ie] =&gt; utf-8
-)</code><h4 id="-">错误码</h4>
+)
+//3.对账到ucenter
+Service_Mall_Mall::recoverUsercenter(array('user_id'=&gt;$user_id,'type'=&gt;1));
+Service_Mall_Mall::recoverUsercenter(array('user_id'=&gt;$add_user_id,'type'=&gt;1));
+```
+<h4 id="-">错误码</h4>
 <div class="ng-scope"><div class="block-callout block-show-callout  type-info"><ul>
-<li>210009   ERR_PARAM_ERROR              参数错误</li>
-<li>210006   ERR_DB_QUERY_FAIL            数据库错误</li>
-<li>2270005 ERR_SCORE_NOT_ENOUGH   T豆不足</li>
+<li>210009 ERR_PARAM_ERROR  参数错误</li>
+<li>210006 ERR_DB_QUERY_FAIL 数据库错误</li>
+<li>2270013 ERR_TBMALL_ORDER_ALREADY_EXIST 订单已存在</li>
 </ul>
 </div></div>
