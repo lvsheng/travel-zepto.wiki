@@ -3,7 +3,9 @@
 <ol>
 <li>Ueg强制要求T豆消费行为必须调用ueg的事前控制策略。</li>
 <li>Ueg会根据props_id做策略,具体策略由PM定制。
+</li>
 ![](http://wiki.baidu.com/download/attachments/42755865/image2014-11-10%2011%3A54%3A36.png?version=1&amp;modificationDate=1415591676000&amp;api=v2)
+
 </ol>
 <h4 id="-">具体操作流程</h4>
 
