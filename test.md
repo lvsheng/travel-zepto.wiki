@@ -1,5 +1,5 @@
-
-                                                        <h4 id="-">名称来源</h4>
+# 抽奖(tyche)
+<h4 id="-">名称来源</h4>
 <div class="ng-scope"><div class="block-callout block-show-callout  type-info"><p>Tyche，希腊宗教中的命运女神，后来混同於罗马的福尔图娜；她往往随意把好运和恶运分配给人。<br>—— 来源<a href="http://www.bing.com/knows/%E5%A0%A4%E5%96%80?mkt=zh-cn">必应网典</a></p>
 </div></div><h4 id="-">功能描述</h4>
 <ul>
@@ -49,5 +49,3 @@
 <p>  tryLuck</p>
 </li>
 </ul>
-                                                    
-                                                    
